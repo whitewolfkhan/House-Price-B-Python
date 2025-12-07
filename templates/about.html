@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg">
+                <div class="card-header bg-gradient text-white text-center py-3">
+                    <h2 class="mb-0">{{ get_text('about_title') }}</h2>
+                </div>
+                <div class="card-body p-4">
+                    <div class="about-content">
+                        {{ get_text('about_content') | safe }}
+                    </div>
+                    
+                    <div class="mt-5 text-center">
+                        <a href="{{ url_for('home') }}" class="btn btn-success btn-lg">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            {{ 'হোমে ফিরে যান' if session.get('language') == 'bn' else 'Back to Home' }}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

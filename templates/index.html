@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-lg">
+                <div class="card-header bg-gradient text-white text-center py-3">
+                    <h2 class="mb-0">{{ get_text('title') }}</h2>
+                </div>
+                <div class="card-body p-4">
+                    {% if model_loaded %}
+                    <form id="prediction-form" class="needs-validation" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="median_income" class="form-label">{{ get_text('median_income') }}</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">৳</span>
+                                    <input type="number" step="1000" class="form-control" id="median_income" name="median_income" required>
+                                    <div class="invalid-feedback">{{ get_text('required_field') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="house_age" class="form-label">{{ get_text('house_age') }}</label>
+                                <div class="input-group">
+                                    <input type="number" step="1" min="0" class="form-control" id="house_age" name="house_age" required>
+                                    <span class="input-group-text">{{ 'বছর' if session.get('language') == 'bn' else 'years' }}</span>
+                                    <div class="invalid-feedback">{{ get_text('required_field') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="area_size" class="form-label">{{ get_text('area_size') }}</label>
+                                <div class="input-group">
+                                    <input type="number" step="0.1" min="0.1" class="form-control" id="area_size" name="area_size" required>
+                                    <span class="input-group-text">{{ 'কাঠা' if session.get('language') == 'bn' else 'Katha' }}</span>
+                                    <div class="invalid-feedback">{{ get_text('required_field') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="bedrooms" class="form-label">{{ get_text('bedrooms') }}</label>
+                                <div class="input-group">
+                                    <input type="number" step="1" min="1" class="form-control" id="bedrooms" name="bedrooms" required>
+                                    <span class="input-group-text"><i class="fas fa-bed"></i></span>
+                                    <div class="invalid-feedback">{{ get_text('required_field') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="bathrooms" class="form-label">{{ get_text('bathrooms') }}</label>
+                                <div class="input-group">
+                                    <input type="number" step="1" min="1" class="form-control" id="bathrooms" name="bathrooms" required>
+                                    <span class="input-group-text"><i class="fas fa-bath"></i></span>
+                                    <div class="invalid-feedback">{{ get_text('required_field') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="floor" class="form-label">{{ get_text('floor') }}</label>
+                                <div class="input-group">
+                                    <input type="number" step="1" min="1" class="form-control" id="floor" name="floor" required>
+                                    <span class="input-group-text"><i class="fas fa-building"></i></span>
+                                    <div class="invalid-feedback">{{ get_text('required_field') }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="location" class="form-label">{{ get_text('location') }}</label>
+                                <select class="form-select" id="location" name="location" required>
+                                    <option value="">{{ get_text('select_option') }}</option>
+                                    <optgroup label="{{ 'ঢাকা - নিম্ন আয়/দরিদ্র এলাকা' if session.get('language') == 'bn' else 'Dhaka - Lower Income/Poor Areas' }}">
+                                        {% for area in dhaka_areas[:6] %}
+                                        <option value="{{ area }}">{{ area }}</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                    <optgroup label="{{ 'ঢাকা - মধ্যম আয় এলাকা' if session.get('language') == 'bn' else 'Dhaka - Middle Income Areas' }}">
+                                        {% for area in dhaka_areas[6:16] %}
+                                        <option value="{{ area }}">{{ area }}</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                    <optgroup label="{{ 'ঢাকা - উচ্চ-মধ্যম থেকে ধনী এলাকা' if session.get('language') == 'bn' else 'Dhaka - Upper-Middle to Rich Areas' }}">
+                                        {% for area in dhaka_areas[16:23] %}
+                                        <option value="{{ area }}">{{ area }}</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                    <optgroup label="{{ 'অন্যান্য প্রধান শহর' if session.get('language') == 'bn' else 'Other Major Cities' }}">
+                                        {% for area in dhaka_areas[23:] %}
+                                        <option value="{{ area }}">{{ area }}</option>
+                                        {% endfor %}
+                                    </optgroup>
+                                </select>
+                                <div class="invalid-feedback">{{ get_text('select_option') }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="property_type" class="form-label">{{ get_text('property_type') }}</label>
+                                <select class="form-select" id="property_type" name="property_type" required>
+                                    <option value="">{{ get_text('select_option') }}</option>
+                                    <option value="0">{{ get_text('basic_room') }}</option>
+                                    <option value="1">{{ get_text('apartment') }}</option>
+                                </select>
+                                <div class="invalid-feedback">{{ get_text('select_option') }}</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ get_text('furnished') }}</label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="furnished" id="furnished_no" value="0" required>
+                                    <label class="btn btn-outline-danger" for="furnished_no">{{ 'না' if session.get('language') == 'bn' else 'No' }}</label>
+                                    
+                                    <input type="radio" class="btn-check" name="furnished" id="furnished_yes" value="1" required>
+                                    <label class="btn btn-outline-success" for="furnished_yes">{{ 'হ্যাঁ' if session.get('language') == 'bn' else 'Yes' }}</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ get_text('generator') }}</label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="generator" id="generator_no" value="0" required>
+                                    <label class="btn btn-outline-danger" for="generator_no">{{ 'না' if session.get('language') == 'bn' else 'No' }}</label>
+                                    
+                                    <input type="radio" class="btn-check" name="generator" id="generator_yes" value="1" required>
+                                    <label class="btn btn-outline-success" for="generator_yes">{{ 'হ্যাঁ' if session.get('language') == 'bn' else 'Yes' }}</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ get_text('security') }}</label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="security" id="security_no" value="0" required>
+                                    <label class="btn btn-outline-danger" for="security_no">{{ 'না' if session.get('language') == 'bn' else 'No' }}</label>
+                                    
+                                    <input type="radio" class="btn-check" name="security" id="security_yes" value="1" required>
+                                    <label class="btn btn-outline-success" for="security_yes">{{ 'হ্যাঁ' if session.get('language') == 'bn' else 'Yes' }}</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ get_text('lift') }}</label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="lift" id="lift_no" value="0" required>
+                                    <label class="btn btn-outline-danger" for="lift_no">{{ 'না' if session.get('language') == 'bn' else 'No' }}</label>
+                                    
+                                    <input type="radio" class="btn-check" name="lift" id="lift_yes" value="1" required>
+                                    <label class="btn btn-outline-success" for="lift_yes">{{ 'হ্যাঁ' if session.get('language') == 'bn' else 'Yes' }}</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">{{ get_text('gym') }}</label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="gym" id="gym_no" value="0" required>
+                                    <label class="btn btn-outline-danger" for="gym_no">{{ 'না' if session.get('language') == 'bn' else 'No' }}</label>
+                                    
+                                    <input type="radio" class="btn-check" name="gym" id="gym_yes" value="1" required>
+                                    <label class="btn btn-outline-success" for="gym_yes">{{ 'হ্যাঁ' if session.get('language') == 'bn' else 'Yes' }}</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-success btn-lg" id="predict-btn">
+                                <i class="fas fa-calculator me-2"></i>{{ get_text('predict_price') }}
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <!-- Result Section -->
+                    <div id="result" class="mt-4"></div>
+                    {% else %}
+                    <div class="alert alert-danger text-center">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Model not loaded. Please run the model training script first.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Additional Information Section -->
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h3 class="card-title text-center mb-4">{{ 'গুরুত্বপূর্ণ তথ্য' if session.get('language') == 'bn' else 'Important Information' }}</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>{{ 'ভাড়া নির্ধারণের উপাদান' if session.get('language') == 'bn' else 'Rent Determining Factors' }}</h5>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-check-circle text-success me-2"></i>{{ 'অবস্থান (এলাকা)' if session.get('language') == 'bn' else 'Location (Area)' }}</li>
+                                <li><i class="fas fa-check-circle text-success me-2"></i>{{ 'এলাকার আকার (কাঠা)' if session.get('language') == 'bn' else 'Area Size (Katha)' }}</li>
+                                <li><i class="fas fa-check-circle text-success me-2"></i>{{ 'কক্ষের সংখ্যা' if session.get('language') == 'bn' else 'Number of Rooms' }}</li>
+                                <li><i class="fas fa-check-circle text-success me-2"></i>{{ 'আসবাবপট্টি ও সুবিধা' if session.get('language') == 'bn' else 'Furnishing & Amenities' }}</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h5>{{ 'ঢাকার ভাড়া পরিসীমা' if session.get('language') == 'bn' else 'Dhaka Rent Ranges' }}</h5>
+                            <ul class="list-unstyled">
+                                <li><i class="fas fa-info-circle text-primary me-2"></i>{{ 'নিম্ন-আয়: ৳৩,০০০-১০,০০০' if session.get('language') == 'bn' else 'Lower Income: ৳3,000-10,000' }}</li>
+                                <li><i class="fas fa-info-circle text-primary me-2"></i>{{ 'মধ্যম আয়: ৳১২,০০০-৪০,০০০+' if session.get('language') == 'bn' else 'Middle Income: ৳12,000-40,000+' }}</li>
+                                <li><i class="fas fa-info-circle text-primary me-2"></i>{{ 'উচ্চ-মধ্যম থেকে ধনী: ৳৪০,০০০-১০০,০০০+' if session.get('language') == 'bn' else 'Upper-Middle to Rich: ৳40,000-100,000+' }}</li>
+                                <li><i class="fas fa-info-circle text-primary me-2"></i>{{ 'অবস্থান অনুযায়ী ভিন্ন' if session.get('language') == 'bn' else 'Varies by Location' }}</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Section -->
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h3 class="card-title text-center mb-4">{{ 'ঢাকার বিভিন্ন এলাকার ভাড়া পরিসংখ্যান' if session.get('language') == 'bn' else 'Dhaka Area Rent Statistics' }}</h3>
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <h4 class="text-success">৳{{ '৩,০০০ - ২০০,০০০+' if session.get('language') == 'bn' else '3,000 - 200,000+' }}</h4>
+                                <p>{{ 'সাধারণ ভাড়া সীমা' if session.get('language') == 'bn' else 'Typical Rent Range' }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <h4 class="text-primary">{{ 'গুলশান/বানানী' if session.get('language') == 'bn' else 'Gulshan/Banani' }}</h4>
+                                <p>{{ 'সবচেয়ে ব্যয়বহুল' if session.get('language') == 'bn' else 'Most Expensive' }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <h4 class="text-info">১-৩ {{ 'কক্ষ' if session.get('language') == 'bn' else 'Rooms' }}</h4>
+                                <p>{{ 'গড় কক্ষ সংখ্যা' if session.get('language') == 'bn' else 'Average Rooms' }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="stat-item">
+                                <h4 class="text-warning">২০% {{ 'বার্ষিক' if session.get('language') == 'bn' else 'Annually' }}</h4>
+                                <p>{{ 'ভাড়া বৃদ্ধি' if session.get('language') == 'bn' else 'Rent Increase' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
